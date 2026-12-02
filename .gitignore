@@ -1,0 +1,24 @@
+# Datos y modelos (los versionamos con DVC, no con git)
+data/
+datasets/
+*.pt
+*.onnx
+*.engine
+runs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secretos
+.env
+*.env
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/
