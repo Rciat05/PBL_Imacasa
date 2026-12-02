@@ -1,14 +1,32 @@
+import io
+import os
 import secrets
+import time
 from datetime import datetime, timezone
-from fastapi import FastAPI, Depends, HTTPException, status
-from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
-app = FastAPI(title="IMACASA Visual Inspection Mock - PC12")
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from PIL import Image, UnidentifiedImageError
+
+import model
+
+app = FastAPI(title="IMACASA Visual Inspection - PC12")
 security = HTTPBasic()
 
-# Credenciales de prueba (las mismas que pondrás en la portada del PDF)
-USUARIO_VALIDO = "admin"
-PASSWORD_VALIDA = "imacasa2026"
+USUARIO_VALIDO = os.getenv("API_USER", "admin")
+PASSWORD_VALIDA = os.getenv("API_PASSWORD", "imacasa2026")
+MAX_BYTES = 15 * 1024 * 1024  # 15 MB
+
+
+def get_mode() -> str:
+    mode = os.getenv("MODE", "b").lower()
+    if mode not in ("a", "b", "c"):
+        raise RuntimeError(f"MODE inválido: {mode!r} (use a, b o c)")
+    return mode
+
+
+get_mode()  # falla al arrancar si MODE es inválido
+
 
 def verificar_credenciales(credentials: HTTPBasicCredentials = Depends(security)):
     user_ok = secrets.compare_digest(credentials.username, USUARIO_VALIDO)
@@ -21,15 +39,60 @@ def verificar_credenciales(credentials: HTTPBasicCredentials = Depends(security)
         )
     return credentials.username
 
+
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
 
 @app.get("/info")
 def system_info(usuario: str = Depends(verificar_credenciales)):
     return {
         "equipo": "Equipo_2_Subgroup3",
         "estacion": "PC12 - Inyectado",
-        "version": "1.0.0",
-        "timestamp": datetime.now(timezone.utc).isoformat()
+        "version": "2.0.0",
+        "modo": get_mode(),
+        "modelo": model.MODEL_NAME,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
     }
+
+
+@app.post("/predict")
+async def predict(
+    file: UploadFile = File(...),
+    usuario: str = Depends(verificar_credenciales),
+):
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Archivo vacío")
+    if len(raw) > MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Imagen demasiado grande")
+
+    try:
+        image = Image.open(io.BytesIO(raw))
+        image.load()
+        image = image.convert("RGB")
+    except (UnidentifiedImageError, OSError):
+        raise HTTPException(status_code=400, detail="El archivo no es una imagen válida")
+
+    mode = get_mode()
+    t0 = time.perf_counter()
+    result = model.predict(image, mode)  # preproceso -> modelo -> postproceso
+    inference_ms = round((time.perf_counter() - t0) * 1000, 2)
+
+    response = {
+        "verdict": result["verdict"],
+        "confidence": result["confidence"],
+        "mode": mode,
+        "image_size": [image.width, image.height],
+        "inference_ms": inference_ms,
+    }
+    if mode in ("b", "c"):
+        dets = []
+        for d in result["detections"]:
+            item = {"bbox": d["bbox"], "score": d["score"]}
+            if mode == "c":
+                item["label"] = d["label"]
+            dets.append(item)
+        response["detections"] = dets
+    return response
