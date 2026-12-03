@@ -25,18 +25,21 @@ jobs:
       - name: Lint (ruff)
         run: ruff check .
 
-      - name: Pruebas de contrato (pytest)
+      - name: Pruebas de contrato (pytest, con stub: no requiere PyTorch)
         run: pytest -v
 
-      - name: Build Docker
+      - name: Build Docker (incluye el modelo real)
         run: docker build -t imacasa-pc12:ci .
 
-      - name: Smoke test del contenedor
+      - name: Smoke test del contenedor (health + el modelo carga)
         run: |
           docker run -d --name smoke -p 8000:8000 imacasa-pc12:ci
-          for i in $(seq 1 15); do
-            curl -sf http://localhost:8000/health && exit 0
-            sleep 2
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8000/health && \
+               curl -sf -u admin:imacasa2026 http://localhost:8000/info | grep -q yolo11s; then
+              exit 0
+            fi
+            sleep 3
           done
           docker logs smoke
           exit 1

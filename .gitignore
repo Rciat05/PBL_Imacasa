@@ -2,10 +2,11 @@
 data/
 datasets/
 *.pt
+!api-imacasa-pc12/weights/
+!api-imacasa-pc12/weights/best.pt
 *.onnx
 *.engine
 runs/
-
 # Python
 __pycache__/
 *.pyc
@@ -26,3 +27,4 @@ Thumbs.db
 # Node
 node_modules/
 dist/
+
