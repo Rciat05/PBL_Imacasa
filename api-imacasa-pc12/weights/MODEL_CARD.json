@@ -1,0 +1,38 @@
+{
+  "nombre": "yolo11s-defectos-v4",
+  "sha256": "965fe06437d6b30315dffcde530c7cd92eba2279a51aa7898f8fe5ef61aa9996",
+  "arquitectura": "YOLO11s (Ultralytics 8.4.226), fine-tuning desde yolo11s.pt",
+  "tarea": "deteccion de objetos (cajas)",
+  "clases": ["burr", "dent", "rust"],
+  "dataset": {
+    "nombre": "defectos_v4",
+    "imagenes": 358,
+    "split_imagenes": {"train": 251, "valid": 54, "test": 53},
+    "criterio_split": "por foto original (sin copias entre conjuntos); no por machete fisico",
+    "imagenes_sin_defecto": 3,
+    "nota": "las 3 imagenes sin defecto estan en train; ni valid ni test tienen piezas OK"
+  },
+  "entrenamiento": {
+    "hardware": "Kaggle GPU T4",
+    "imgsz": 640,
+    "epocas_max": 100,
+    "epocas_ejecutadas": 94,
+    "mejor_epoca": 74,
+    "mAP50_val_mejor_epoca": 0.562,
+    "mAP50-95_val_mejor_epoca": 0.294
+  },
+  "metricas_test_conf_0.001": {
+    "precision": 0.518,
+    "recall": 0.585,
+    "mAP50": 0.499,
+    "mAP50-95": 0.261,
+    "por_clase_mAP50": {"burr": 0.522, "dent": 0.345, "rust": 0.63},
+    "por_clase_mAP50-95": {"burr": 0.222, "dent": 0.121, "rust": 0.439}
+  },
+  "limitaciones": [
+    "dataset pequeno y casi sin piezas OK: puede sobre-detectar defectos",
+    "fotos de celular con fondo y luz no controlados, reducidas a 640x640",
+    "test de 53 fotos: metricas indicativas, no definitivas",
+    "el veredicto por imagen (hay al menos una caja) no se ha medido con piezas OK"
+  ]
+}

@@ -2,15 +2,16 @@ import io
 import os
 import secrets
 import time
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 import model
 
-app = FastAPI(title="IMACASA Visual Inspection - PC12")
 security = HTTPBasic()
 
 USUARIO_VALIDO = os.getenv("API_USER", "admin")
@@ -26,6 +27,15 @@ def get_mode() -> str:
 
 
 get_mode()  # falla al arrancar si MODE es inválido
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    model.load()  # carga el modelo al arrancar, no en la primera peticion
+    yield
+
+
+app = FastAPI(title="IMACASA Visual Inspection - PC12", lifespan=lifespan)
 
 
 def verificar_credenciales(credentials: HTTPBasicCredentials = Depends(security)):
@@ -50,9 +60,9 @@ def system_info(usuario: str = Depends(verificar_credenciales)):
     return {
         "equipo": "Equipo_2_Subgroup3",
         "estacion": "PC12 - Inyectado",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "modo": get_mode(),
-        "modelo": model.MODEL_NAME,
+        "modelo": model.model_name(),
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -71,13 +81,14 @@ async def predict(
     try:
         image = Image.open(io.BytesIO(raw))
         image.load()
+        image = ImageOps.exif_transpose(image)  # fotos de celular: corrige la rotacion
         image = image.convert("RGB")
     except (UnidentifiedImageError, OSError):
         raise HTTPException(status_code=400, detail="El archivo no es una imagen válida")
 
     mode = get_mode()
     t0 = time.perf_counter()
-    result = model.predict(image, mode)  # preproceso -> modelo -> postproceso
+    result = await run_in_threadpool(model.predict, image, mode)  # preproceso -> modelo -> postproceso
     inference_ms = round((time.perf_counter() - t0) * 1000, 2)
 
     response = {
