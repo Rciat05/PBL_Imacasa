@@ -25,7 +25,7 @@ jobs:
       - name: Lint (ruff)
         run: ruff check .
 
-        - name: Pruebas de contrato (pytest, con stub, sin PyTorch)
+      - name: Pruebas de contrato (pytest, con stub, sin PyTorch)
         run: pytest -v
 
       - name: Build Docker (incluye el modelo real)
