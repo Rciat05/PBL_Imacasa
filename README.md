@@ -241,33 +241,32 @@ Implementado:
 | **5** | Refinamiento | Equipo + Calidad | Modelo v2 reentrenado con piezas de planta; módulo de medición de desfase y dimensiones; diseño de PC10 |
 | **6** | Estabilización y extensión | Equipo + Producción + TI | PC12 en operación; pilotos en PC10 y PC08; informe final contra KPIs; manual y capacitación |
 
-### Hardware y software: justificación (rangos de referencia en USD, **sin cotización aún**)
+### Hardware y software: justificación y precios de referencia (USD)
 
-| Componente | Por qué este componente en planta | Rango por estación |
-|---|---|---|
-| Cámara industrial 5 MP, GigE, *global shutter* | Pieza detenida; 2448×2048 px da ≈ 0.08 mm/px; GigE tolera cables largos y ruido eléctrico; *global shutter* evita desenfoque | 500 – 1,500 |
-| Lente C-mount 16 mm | Campo de visión ≈ 196×164 mm a ≈ 480 mm de distancia | 200 – 600 |
-| Iluminación (difusa polarizada, rasante, *backlight*) | Cada defecto se ve con un esquema distinto: óxido y color, golpes y flujo, silueta y rebaba | 400 – 1,500 |
-| Cabina opaca, perfilería y cuna con tope | Nuestro dataset mostró que fondo y luz no controlados limitan el modelo; la cuna da repetibilidad de posición | 400 – 1,200 |
-| Nodo edge con GPU (Jetson o PC industrial) | Inferencia local, sin depender de internet ni de su latencia | 400 – 3,000 |
-| Sensor de presencia / interfaz con PLC | Disparo automático de la captura | 200 – 800 |
-| Switch y cableado de red | Conexión al servidor de planta | 100 – 300 |
-| **Total por estación** | | **≈ 2,200 – 8,900** |
-| Servidor on-premise compartido | PostgreSQL (registro), MinIO (imágenes) e interfaz web | 1,500 – 4,000 |
+| Componente | Por qué este componente en planta | Referencia / Respaldo | Rango por estación (USD) |
+|---|---|---|---|
+| Cámara industrial 5 MP, GigE, *global shutter* | Pieza detenida; 2448×2048 px da ≈ 0.08 mm/px; GigE tolera cables largos y ruido eléctrico; *global shutter* evita desenfoque | [Edmund Optics – Basler ace2](https://www.edmundoptics.com/f/basler-ace2-gige-cameras/39707/) | 492 – 650 |
+| Lente C-mount 16 mm (5 MP) | Campo de visión ≈ 196×164 mm a ≈ 480 mm de distancia | [Commonlands – 16mm 5MP](https://commonlands.com/products/16mm-c-mount-lens-5mp-cil523?no_redirect=true) | 149 |
+| Iluminación LED industrial 24V (difusa / rasante / *backlight*) | Cada defecto se ve con un esquema distinto: óxido y color, golpes y flujo, silueta y rebaba | [VisionDatum – MV Lights](https://shop.visiondatum.com/products/j-custom-uv-ir-machine-vision-lights) | 106 – 150 |
+| Nodo edge con GPU (Jetson Orin Nano Super + SSD NVMe) | Inferencia local, sin depender de internet ni de su latencia | [Seeed Studio – Orin Nano](https://www.seeedstudio.com/NVIDIAr-Jetson-Orintm-Nano-Super-Developer-Kit-Bundle.html) (+ NVMe/fuente) | 450 – 530 |
+| Cabina opaca, cuna con tope, monitor táctil y cableado Ethernet Cat6 | Fondo y luz controlados, repetibilidad de posición y conexión cableada inmune a ruido RF/WiFi | Estimación de fabricación/integración local | 350 – 500 |
+| **Subtotal hardware por estación** | | | **≈ 1,547 – 1,979** |
+| **Subtotal hardware (3 estaciones: PC12, PC10, PC08)** | Réplica en las 3 estaciones de la línea | | **≈ 4,641 – 5,937** |
+| Servidor on-premise compartido | PostgreSQL (registro), MinIO (imágenes) e interfaz web | Estimación de equipo local/servidor de planta | 1,500 – 4,000 |
 
 **Software:** FastAPI, Docker, PostgreSQL, MinIO, React, DVC y MLflow son de código abierto (licencia USD 0). El modelo YOLO11 se distribuye bajo AGPL-3.0: un uso comercial requiere licencia empresarial de Ultralytics (pendiente de confirmar) o cambiar a una alternativa de licencia permisiva.
 
-### Costos por rubro (3 estaciones y 1 servidor, primer año)
+### Costos por rubro (3 estaciones y 1 servidor, piloto/primer año)
 
-| Rubro | Qué incluye | Estimación (USD) | Respaldo |
+| Rubro | Qué incluye | Estimación (USD) | Respaldo / Supuesto |
 |---|---|---|---|
-| Equipo | Tres estaciones + servidor (tabla anterior) | 8,100 – 30,700 | pendiente de confirmar |
-| Instalación | Montaje de cabina, cableado eléctrico y de red, puesta en marcha | ≈ 800 – 6,100 (supuesto: 10–20 % del equipo) | pendiente de confirmar |
-| Software | Componentes abiertos: 0. Licencia comercial del modelo | pendiente de confirmar | pendiente de confirmar |
-| Personal | Ingeniería del equipo (6 meses) y horas de Calidad y TI de IMACASA para validar y etiquetar | pendiente de confirmar | Tarifas de IMACASA |
-| Mantenimiento | Limpieza óptica, recalibración, reemplazo de luces, soporte y reentrenamientos | ≈ 800 – 3,100 por año (supuesto: 10 % anual del equipo) | pendiente de confirmar |
+| Equipo | 3 estaciones (PC12, PC10, PC08) + servidor on-premise | 6,141 – 9,937 | Enlaces de hardware arriba + estimación servidor |
+| Instalación | Montaje mecánico, cableado eléctrico y Ethernet Cat6, puesta en marcha | ≈ 614 – 1,491 | Supuesto 10–15 % sobre hardware de estaciones |
+| Software | Stack open-source ($0); licencia comercial del modelo si aplica | 0 – 600 / año | Pendiente de confirmar con Ultralytics / alternativa abierta |
+| Personal | Ingeniería del equipo (160 h × $15/h) + validación/etiquetado QA en planta (80 h × $8/h) | ≈ 3,040 | Horas estimadas del piloto; tarifas por validar con IMACASA |
+| Mantenimiento | Limpieza óptica, recalibración, reemplazo de luces/cables y soporte | ≈ 464 – 594 / año | Supuesto 10 % anual sobre hardware de estaciones |
 
-> Los porcentajes de instalación y mantenimiento son reglas prácticas del equipo, **todavía sin respaldo**. Los montos de equipo son órdenes de magnitud, no cotizaciones.
+> Los porcentajes de instalación y mantenimiento son supuestos de ingeniería sujetos a cotización formal en planta; las horas y tarifas de personal son estimaciones de referencia para el piloto.
 
 ### Qué necesita aportar IMACASA
 
@@ -359,7 +358,7 @@ Implementado:
 - **PC12 — Inyectado:** implementado (esta entrega). Cascada futura: detector → anomalías de superficie → segmentación para medición.
 - **PC10 — Montaje:** el defecto «desface de cacha» se observa tras el montaje; se añade nodo edge, nueva captura y un modelo propio. pendiente de confirmar
 - **PC08 — Enderezado:** mismo patrón con su propio conjunto de defectos. pendiente de confirmar
-- **Interfaz web:** prototipo de login y dashboard (React + Vite) con las estaciones PC08/PC10/PC12 y un historial filtrable. **Hoy usa datos simulados (`src/data/mockdata.js`) y no está conectada a `/predict`.** Conectarla (subir una foto, mostrar veredicto, cajas y confianza) es el siguiente paso.
+- **Interfaz web:** prototipo de login y dashboard (React + Vite) con las estaciones PC08/PC10/PC12 y un historial filtrable. Conectada a `/predict` para subir fotos, ver veredicto, confianza, detecciones, cajas y mantener el historial en sesión.
 
 ---
 
