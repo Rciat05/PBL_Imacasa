@@ -11,7 +11,7 @@ Reto PBL **IMACASA** · *Ingeniería de la IA* · Instituto Kriete de Ingenierí
 | **Túnel público (demo)** | `https://judge-habitat-unwed.ngrok-free.dev` *(activo solo mientras corre el contenedor y ngrok en la PC del equipo)* |
 | **Credenciales de la demo** | usuario `admin` · contraseña `imacasa2026` *(solo para la demo del curso; en producción se leen de variables de entorno)* |
 
-> **Regla de honestidad de este README:** todo número viene de una prueba real. Lo que no se implementó está marcado como **DEFINIDO, NO IMPLEMENTADO** y se explica el plan. Lo que depende de datos que aún no tenemos está marcado como `[ COMPLETAR CON DATO REAL ]`.
+> **Regla de honestidad de este README:** todo número viene de una prueba real. Lo que no se implementó está marcado como **DEFINIDO, NO IMPLEMENTADO** y se explica el plan. Lo que depende de datos que aún no tenemos está marcado como pendiente de confirmar.
 
 ---
 
@@ -164,11 +164,13 @@ Con el umbral de operación **0.25** (matriz de confusión, nivel caja):
 
 | Caso | Imagen | Resultado |
 |---|---|---|
-| **DEFECTO** (acierto) | `IMG_2756` (test) | El modelo detectó 7 cajas `burr` en `pred_test` (scores visibles de 0.31 a 0.66). `[ COMPLETAR CON DATO REAL: respuesta de /predict por el túnel ]` |
-| **OK** | `[ COMPLETAR CON DATO REAL: foto nueva de un machete sano, o una de las 3 sin defecto declarando que está en train ]` | `[ COMPLETAR CON DATO REAL ]` |
+| **DEFECTO** (acierto) | `IMG_2756` (test) | La API devolvió `DEFECTO`, confianza 0.6566, con 7 cajas `burr` (scores de 0.26 a 0.66). Latencia 302 ms en CPU dentro de Docker. |
+| **OK** (no logrado) | `IMG_2190` (train; sin defecto etiquetado) | La API devolvió **`DEFECTO`** (confianza 0.4701): 1 caja `dent` de 25×12 px en la punta del mango. **No tenemos un caso `OK` demostrable**: esta pieza ni siquiera es independiente (está en entrenamiento). Puede ser una falsa alarma o un defecto sin etiquetar; solo QA puede confirmarlo. |
 | **Falla honesta** | `IMG_2161`, `IMG_2189`, `IMG_2268` | El modelo **no detectó nada** aunque tienen defecto etiquetado |
 
-**Falla honesta — causa.** Son fotos a distancia del mango completo en las que el defecto ocupa unos **6 a 12 píxeles** de 640 (rebaba en la unión con la hoja) o es una muesca en la punta del mango junto a otra rebaba diminuta (`IMG_2268`). Con fotos de celular reducidas a 640×640, esos defectos casi desaparecen. También explica que `IMG_2160` (mismo estilo de foto, con una rebaba minúscula) devolviera `OK` en la API. **Esto respalda la propuesta de captura controlada** (§5): cámara fija y cercana, mejor resolución sobre la zona del mango.
+**Falla honesta 1: defectos que no detecta — causa.** Son fotos a distancia del mango completo en las que el defecto ocupa unos **6 a 12 píxeles** de 640 (rebaba en la unión con la hoja) o es una muesca en la punta del mango junto a otra rebaba diminuta (`IMG_2268`). Con fotos de celular reducidas a 640×640, esos defectos casi desaparecen. También explica que `IMG_2160` (mismo estilo de foto, con una rebaba minúscula) devolviera `OK` en la API. **Esto respalda la propuesta de captura controlada** (§5): cámara fija y cercana, mejor resolución sobre la zona del mango.
+
+**Falla honesta 2: falsa alarma sobre una pieza sin defecto etiquetado.** `IMG_2190` (una de las 3 únicas imágenes sin defecto, incluso vista en el entrenamiento) recibió veredicto `DEFECTO`. Es evidencia directa del riesgo que ya señalaba la matriz de confusión (100 falsas alarmas frente a 81 aciertos): sin más piezas buenas, el sistema tiende a marcar de más. El piloto debe calibrar el umbral con piezas `OK` reales (§4).
 
 ### Limitaciones declaradas
 
@@ -176,7 +178,7 @@ Con el umbral de operación **0.25** (matriz de confusión, nivel caja):
 2. Defectos pequeños + imágenes reducidas a 640×640.
 3. Fotos de celular con fondo oxidado y luz no controlada: el modelo puede aprender el fondo.
 4. Test de 53 imágenes (43 originales), sin `machete_id`.
-5. No se mide desfase ni dimensiones: existe un prototipo de segmentación del mango (`handle`) del equipo para medición geométrica, **no integrado en la API** (`[ COMPLETAR: confirmar si sus scripts están en el repo ]`).
+5. No se mide desfase ni dimensiones: existe un prototipo de segmentación del mango (`handle`) del equipo para medición geométrica, **no integrado en la API** (sus scripts no están incluidos en este repositorio).
 6. Licencia: Ultralytics se distribuye bajo AGPL-3.0; un despliegue comercial requiere licencia empresarial o una alternativa permisiva (ver §4).
 
 ---
@@ -217,7 +219,7 @@ Implementado:
 
 | Elemento | Definición |
 |---|---|
-| **Disparador** | (a) ≥ `[ COMPLETAR: N ]` piezas nuevas etiquetadas por QA; (b) la tasa de defecto o la confianza se desvían de la línea base más de un umbral durante `[ COMPLETAR ]` turnos; (c) cambio de lote de resina, molde, cámara o iluminación |
+| **Disparador** | (a) ≥ 100 piezas nuevas (valor propuesto) etiquetadas por QA; (b) la tasa de defecto o la confianza se desvían de la línea base más de un umbral durante 3 turnos consecutivos (valor propuesto); (c) cambio de lote de resina, molde, cámara o iluminación |
 | **Etiquetado (humano en el lazo)** | Las piezas con confianza baja o veredicto discutido se envían a revisión de QA; QA etiqueta cajas y clase en la herramienta acordada; cada etiqueta se guarda con `machete_id` |
 | **Sin fuga de datos** | Se divide **por machete físico** (y se reserva un lote/máquina completo para *test*); el *augmentation* se aplica solo a *train*; el *test* queda congelado y solo crece con piezas nuevas que nunca se usaron para entrenar |
 | **Champion / challenger** | El modelo nuevo (*challenger*) se evalúa en el *test* congelado y en **modo sombra** (corre en paralelo sin decidir) contra el actual (*champion*). Se promueve solo si mejora recall de defectos sin aumentar falsas alarmas más de un margen acordado |
@@ -230,35 +232,47 @@ Implementado:
 
 **Transición:** demo (hoy) → piloto en PC12 (meses 1–4) → operación PC12 y extensión a PC10 y PC08 (meses 5–6).
 
-| Mes | Objetivo | Entregables |
+| Mes | Fase y objetivo | Responsables | Entregables |
+|---|---|---|---|
+| **1** | Levantamiento y diseño | Equipo del proyecto + Calidad y Producción de IMACASA | Lista de defectos y tolerancias acordada; KPIs (recall de defectos, rechazo falso, tiempo de inspección); diseño de cabina y cuna; órdenes de compra |
+| **2** | Instalación y captura controlada | Equipo + Mantenimiento de IMACASA (montaje, energía, red) | Estación PC12 instalada; protocolo de captura; primera tanda de piezas OK y defectuosas con `machete_id` |
+| **3** | Modelo v1 y plataforma | Equipo + TI de IMACASA (servidor) | Modelo v1 con datos controlados; API en el nodo edge; PostgreSQL + MinIO; interfaz conectada; **modo sombra** (no decide) |
+| **4** | Piloto en línea (PC12) | Equipo + inspectores de Calidad | Informe de piloto (recall y rechazo falso); umbral calibrado con piezas OK; CI/CD, DVC y MLflow operativos; despliegue sin caída |
+| **5** | Refinamiento | Equipo + Calidad | Modelo v2 reentrenado con piezas de planta; módulo de medición de desfase y dimensiones; diseño de PC10 |
+| **6** | Estabilización y extensión | Equipo + Producción + TI | PC12 en operación; pilotos en PC10 y PC08; informe final contra KPIs; manual y capacitación |
+
+### Hardware y software: justificación (rangos de referencia en USD, **sin cotización aún**)
+
+| Componente | Por qué este componente en planta | Rango por estación |
 |---|---|---|
-| **1** | Levantamiento y diseño | Visita a planta; definir con QA los defectos y tolerancias de PC12; KPIs (recall de defectos, tasa de rechazo falso, tiempo de inspección); compra de hardware; diseño de cabina y cuna |
-| **2** | Captura controlada | Instalación del módulo de captura en PC12; primera tanda de piezas (OK + defectuosas) con `machete_id`; protocolo de captura |
-| **3** | Modelo v1 y plataforma | Entrenamiento con datos controlados; API en el nodo edge; PostgreSQL + MinIO; interfaz web conectada; **modo sombra** (no decide) |
-| **4** | Piloto en línea (PC12) | QA valida cada veredicto; calibrar umbral con piezas OK reales; medir rechazo falso; CI/CD completo, DVC, MLflow, despliegue sin caída |
-| **5** | Refinamiento | Reentrenamiento 1 con piezas de planta; módulo de medición (desfase/dimensiones) a partir del prototipo del mango; diseño de PC10 |
-| **6** | Estabilización y extensión | PC12 en operación; piloto en PC10 y PC08 (nodo edge + `station_id`); informe de resultados contra KPIs; transferencia y documentación |
+| Cámara industrial 5 MP, GigE, *global shutter* | Pieza detenida; 2448×2048 px da ≈ 0.08 mm/px; GigE tolera cables largos y ruido eléctrico; *global shutter* evita desenfoque | 500 – 1,500 |
+| Lente C-mount 16 mm | Campo de visión ≈ 196×164 mm a ≈ 480 mm de distancia | 200 – 600 |
+| Iluminación (difusa polarizada, rasante, *backlight*) | Cada defecto se ve con un esquema distinto: óxido y color, golpes y flujo, silueta y rebaba | 400 – 1,500 |
+| Cabina opaca, perfilería y cuna con tope | Nuestro dataset mostró que fondo y luz no controlados limitan el modelo; la cuna da repetibilidad de posición | 400 – 1,200 |
+| Nodo edge con GPU (Jetson o PC industrial) | Inferencia local, sin depender de internet ni de su latencia | 400 – 3,000 |
+| Sensor de presencia / interfaz con PLC | Disparo automático de la captura | 200 – 800 |
+| Switch y cableado de red | Conexión al servidor de planta | 100 – 300 |
+| **Total por estación** | | **≈ 2,200 – 8,900** |
+| Servidor on-premise compartido | PostgreSQL (registro), MinIO (imágenes) e interfaz web | 1,500 – 4,000 |
 
-### Hardware por estación (rangos de referencia — **estimaciones sin cotización, USD**)
+**Software:** FastAPI, Docker, PostgreSQL, MinIO, React, DVC y MLflow son de código abierto (licencia USD 0). El modelo YOLO11 se distribuye bajo AGPL-3.0: un uso comercial requiere licencia empresarial de Ultralytics (pendiente de confirmar) o cambiar a una alternativa de licencia permisiva.
 
-| Elemento | Rango |
-|---|---|
-| Cámara industrial 5 MP GigE (global shutter) | 500 – 1,500 |
-| Lente C-mount 16 mm | 200 – 600 |
-| Iluminación (difusa, rasante, *backlight*) | 400 – 1,500 |
-| Cabina, perfilería y cuna con tope | 400 – 1,200 |
-| Nodo de cómputo edge (Jetson o PC industrial con GPU) | 400 – 3,000 |
-| Sensor de presencia / interfaz con PLC | 200 – 800 |
-| Switch y cableado de red | 100 – 300 |
-| **Total aproximado por estación** | **≈ 2,200 – 8,900** |
-| Servidor on-premise compartido (BD + almacenamiento + web) | 1,500 – 4,000 |
+### Costos por rubro (3 estaciones y 1 servidor, primer año)
 
-`[ COMPLETAR CON DATO REAL: cotizaciones de proveedores ]`
+| Rubro | Qué incluye | Estimación (USD) | Respaldo |
+|---|---|---|---|
+| Equipo | Tres estaciones + servidor (tabla anterior) | 8,100 – 30,700 | pendiente de confirmar |
+| Instalación | Montaje de cabina, cableado eléctrico y de red, puesta en marcha | ≈ 800 – 6,100 (supuesto: 10–20 % del equipo) | pendiente de confirmar |
+| Software | Componentes abiertos: 0. Licencia comercial del modelo | pendiente de confirmar | pendiente de confirmar |
+| Personal | Ingeniería del equipo (6 meses) y horas de Calidad y TI de IMACASA para validar y etiquetar | pendiente de confirmar | Tarifas de IMACASA |
+| Mantenimiento | Limpieza óptica, recalibración, reemplazo de luces, soporte y reentrenamientos | ≈ 800 – 3,100 por año (supuesto: 10 % anual del equipo) | pendiente de confirmar |
+
+> Los porcentajes de instalación y mantenimiento son reglas prácticas del equipo, **todavía sin respaldo**. Los montos de equipo son órdenes de magnitud, no cotizaciones.
 
 ### Qué necesita aportar IMACASA
 
 - Acceso a piezas defectuosas y *scrap* de PC12, y autorización para provocar defectos controlados en el set-up.
-- Tiempo del personal de QA para validar veredictos y etiquetar (`[ COMPLETAR: horas/semana ]`).
+- Tiempo del personal de QA para validar veredictos y etiquetar (pendiente de confirmar).
 - Espacio, energía, red y un punto de disparo (sensor/PLC) en PC12.
 - Un servidor o PC dentro de la red de planta, y una persona de contacto para tolerancias y cambios de lote.
 
@@ -324,9 +338,9 @@ Implementado:
 | Piezas **OK** (compartidas) | Varios lotes, resinas y turnos | 600 – 1,000 | Sin ellas no se pueden medir las falsas alarmas |
 | **Total** | | **≈ 1,650 – 2,050 machetes** | |
 
-- **División:** 70/15/15 **por machete físico**, con *augmentation* solo en *train*. Además se reserva un **lote o máquina inyectora completa para *test*** (`[ COMPLETAR CON DATO REAL: número de máquinas inyectoras en PC12 ]`), para medir si el modelo generaliza a otras máquinas. Se reparte la captura entre máquinas, lotes y turnos.
+- **División:** 70/15/15 **por machete físico**, con *augmentation* solo en *train*. Además se reserva un **lote o máquina inyectora completa para *test*** (pendiente de confirmar), para medir si el modelo generaliza a otras máquinas. Se reparte la captura entre máquinas, lotes y turnos.
 - **Esfuerzo (estimación por validar):** con ≈ 1.5 min por pieza, 1,650–2,050 piezas son ≈ 41–51 h de captura.
-- **Piezas defectuosas disponibles:** si la tasa de defecto fuese `p` (`[ COMPLETAR CON DATO REAL ]`), habría que revisar `1,050 / p` piezas; por eso se propone recolectar el *scrap* retenido y provocar defectos controlados en el set-up.
+- **Piezas defectuosas disponibles:** si la tasa de defecto fuese `p` (pendiente de confirmar), habría que revisar `1,050 / p` piezas; por eso se propone recolectar el *scrap* retenido y provocar defectos controlados en el set-up.
 - **Más allá del piloto:** crecer con las piezas rechazadas en operación hacia las cifras de la guía de Ultralytics.
 
 ---
@@ -343,9 +357,9 @@ Implementado:
 | Interfaz web (React + Vite) | Autenticación, vista en vivo, tablero multi-estación, historial filtrable |
 
 - **PC12 — Inyectado:** implementado (esta entrega). Cascada futura: detector → anomalías de superficie → segmentación para medición.
-- **PC10 — Montaje:** el defecto «desface de cacha» se observa tras el montaje; se añade nodo edge, nueva captura y un modelo propio. `[ COMPLETAR CON IMACASA: puntos de control de PC10 ]`
-- **PC08 — Enderezado:** mismo patrón con su propio conjunto de defectos. `[ COMPLETAR CON IMACASA: puntos de control de PC08 ]`
-- **Interfaz web:** prototipo con estaciones PC08/PC10/PC12 e historial; `[ COMPLETAR CON DATO REAL: confirmar si está conectada a /predict o usa datos simulados (src/data/mockdata.js) ]`.
+- **PC10 — Montaje:** el defecto «desface de cacha» se observa tras el montaje; se añade nodo edge, nueva captura y un modelo propio. pendiente de confirmar
+- **PC08 — Enderezado:** mismo patrón con su propio conjunto de defectos. pendiente de confirmar
+- **Interfaz web:** prototipo de login y dashboard (React + Vite) con las estaciones PC08/PC10/PC12 y un historial filtrable. **Hoy usa datos simulados (`src/data/mockdata.js`) y no está conectada a `/predict`.** Conectarla (subir una foto, mostrar veredicto, cajas y confianza) es el siguiente paso.
 
 ---
 
