@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from PIL import Image, ImageOps, UnidentifiedImageError
 
@@ -36,6 +37,15 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="IMACASA Visual Inspection - PC12", lifespan=lifespan)
+
+# CORS: permite que la interfaz web (otro origen) llame a la API desde el navegador.
+# En produccion, restringir con CORS_ORIGINS="https://tablero.imacasa.local"
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.getenv("CORS_ORIGINS", "*").split(","),
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 def verificar_credenciales(credentials: HTTPBasicCredentials = Depends(security)):

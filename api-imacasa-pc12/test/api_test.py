@@ -86,3 +86,16 @@ def test_predict_contrato_por_modo(monkeypatch, mode, verdict):
             assert ("label" in d) == (mode == "c")
         if verdict == "DEFECTO":
             assert len(body["detections"]) >= 1
+
+
+def test_cors_preflight_para_la_interfaz_web():
+    r = client.options(
+        "/predict",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,ngrok-skip-browser-warning",
+        },
+    )
+    assert r.status_code == 200
+    assert r.headers["access-control-allow-origin"] in ("*", "http://localhost:5173")
